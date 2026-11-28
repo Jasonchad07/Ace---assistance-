@@ -82,12 +82,12 @@ try {
       calls.push(String(url));
       if (String(url).includes("html.duckduckgo.com")) return new Response("<html></html>", { status: 200 });
       if (String(url).includes("lite.duckduckgo.com")) {
-        return new Response('<a href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2F">Example Domain</a>', { status: 200 });
+        return new Response('<a href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2F">Example Domain</a><a href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fiana.org%2Fhelp">IANA help</a><a href="https://duckduckgo.com/">here</a>', { status: 200 });
       }
       throw new Error("later search should not run");
     },
   });
-  assert(searched.results[0].ok && /example.com/.test(searched.results[0].detail), "lite DuckDuckGo is used when the HTML page is empty");
+  assert(searched.results[0].ok && /example.com/.test(searched.results[0].detail) && !/duckduckgo\.com/.test(searched.results[0].detail), "lite DuckDuckGo is used when the HTML page is empty");
   assert(calls.some((url) => url.includes("lite.duckduckgo.com")) && !calls.some((url) => url.includes("wikipedia")), "Wikipedia is not needed after a lite hit");
 
   const wikiCalls = [];
@@ -98,7 +98,7 @@ try {
       if (String(url).includes("wikipedia.org")) {
         return {
           ok: true,
-          json: async () => ["Samsung Galaxy A53", ["Samsung Galaxy A53 5G"], [""], ["https://en.wikipedia.org/wiki/Samsung_Galaxy_A53_5G"]],
+          json: async () => ["Samsung Galaxy A53", ["Samsung Galaxy A53 5G", "Samsung Galaxy A series"], ["", ""], ["https://en.wikipedia.org/wiki/Samsung_Galaxy_A53_5G", "https://en.wikipedia.org/wiki/Samsung_Galaxy_A_series"]],
           text: async () => "",
         };
       }
@@ -129,7 +129,27 @@ try {
     body: JSON.stringify({ message: "save a document called Shopping list: milk" }),
   }), lockedEnv);
   const noTokenBody = await noToken.json();
-  assert(/memory token/.test(noTokenBody.reply) && !empty.dump.has("ace:docs"), "a document is not saved without the memory token");
+  assert(noToken.status === 401 && /memory token/.test(noTokenBody.reply) && !empty.dump.has("ace:docs"), "a document without the token is HTTP 401 and is not saved");
+
+  const junkCalls = [];
+  const junk = await executePlan({}, planFromMessage("search for Johannesburg weather"), {
+    fetch: async (url) => {
+      junkCalls.push(String(url));
+      if (String(url).includes("duckduckgo.com")) {
+        return new Response('<a class="result__a" href="https://duckduckgo.com/">here</a>', { status: 200 });
+      }
+      if (String(url).includes("wikipedia.org")) {
+        return {
+          ok: true,
+          json: async () => ["Johannesburg", ["Johannesburg", "Climate of Johannesburg"], ["", ""], ["https://en.wikipedia.org/wiki/Johannesburg", "https://en.wikipedia.org/wiki/Climate_of_Johannesburg"]],
+          text: async () => "",
+        };
+      }
+      return new Response("<html></html>", { status: 200 });
+    },
+  });
+  assert(junk.results[0].ok && /wikipedia.org/.test(junk.results[0].detail) && !/duckduckgo\.com\/?["\s]*$/.test(junk.results[0].detail), "one junk DuckDuckGo hit does not block Wikipedia");
+  assert(junkCalls.some((url) => url.includes("wikipedia.org")), "fallbacks run after a search-engine link");
 
   const capped = kv({ ["ace:browser-ms:" + new Date().toISOString().slice(0, 10)]: String(BROWSER_DAY_CAP_MS) });
   const reserve = await reserveBrowserTime(capped);
