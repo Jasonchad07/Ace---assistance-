@@ -76,6 +76,61 @@ try {
   const history = await post(env, { message: "What did I just ask?", history: [{ role: "user", text: "Earlier I asked about tea." }] });
   assert(history.status === 200, "chat with history still answers");
 
+  const calls = [];
+  const searched = await executePlan({}, planFromMessage("search for example domain"), {
+    fetch: async (url) => {
+      calls.push(String(url));
+      if (String(url).includes("html.duckduckgo.com")) return new Response("<html></html>", { status: 200 });
+      if (String(url).includes("lite.duckduckgo.com")) {
+        return new Response('<a href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2F">Example Domain</a>', { status: 200 });
+      }
+      throw new Error("later search should not run");
+    },
+  });
+  assert(searched.results[0].ok && /example.com/.test(searched.results[0].detail), "lite DuckDuckGo is used when the HTML page is empty");
+  assert(calls.some((url) => url.includes("lite.duckduckgo.com")) && !calls.some((url) => url.includes("wikipedia")), "Wikipedia is not needed after a lite hit");
+
+  const wikiCalls = [];
+  const factual = await executePlan({}, planFromMessage("search for Samsung Galaxy A53"), {
+    fetch: async (url) => {
+      wikiCalls.push(String(url));
+      if (String(url).includes("duckduckgo.com") || String(url).includes("mojeek.com")) return new Response("", { status: 200 });
+      if (String(url).includes("wikipedia.org")) {
+        return {
+          ok: true,
+          json: async () => ["Samsung Galaxy A53", ["Samsung Galaxy A53 5G"], [""], ["https://en.wikipedia.org/wiki/Samsung_Galaxy_A53_5G"]],
+          text: async () => "",
+        };
+      }
+      if (String(url).includes("bing.com")) {
+        const encoded = btoa("https://www.example.com/");
+        return new Response('<h2><a href="https://www.bing.com/ck/a?u=a1' + encoded + '">Example Domain</a></h2>', { status: 200 });
+      }
+      return new Response("", { status: 500 });
+    },
+  });
+  assert(factual.results[0].ok && /wikipedia.org/.test(factual.results[0].detail), "Wikipedia answers a factual search after DuckDuckGo fails");
+  assert(!wikiCalls.some((url) => url.includes("generativelanguage.googleapis.com")), "search does not call paid Gemini grounding");
+
+  const shop = [];
+  await executePlan({}, planFromMessage("search for buy shoes"), {
+    fetch: async (url) => {
+      shop.push(String(url));
+      return new Response("<html></html>", { status: 200 });
+    },
+  });
+  assert(!shop.some((url) => url.includes("wikipedia.org")), "a shopping query does not use Wikipedia");
+
+  const empty = kv();
+  const lockedEnv = { ...env, ACE_MEMORY: empty };
+  const noToken = await worker.fetch(new Request("https://ace.test/", {
+    method: "POST",
+    headers: { Origin: "https://jasonchad07.github.io", "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "save a document called Shopping list: milk" }),
+  }), lockedEnv);
+  const noTokenBody = await noToken.json();
+  assert(/memory token/.test(noTokenBody.reply) && !empty.dump.has("ace:docs"), "a document is not saved without the memory token");
+
   const capped = kv({ ["ace:browser-ms:" + new Date().toISOString().slice(0, 10)]: String(BROWSER_DAY_CAP_MS) });
   const reserve = await reserveBrowserTime(capped);
   assert(reserve.ok === false && /used up/.test(reserve.error), "the daily browser cap refuses another session");
