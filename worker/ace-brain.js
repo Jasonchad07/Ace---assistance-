@@ -211,7 +211,7 @@ async function handleHands(env, access, plan, confirm, message) {
     }
     const pending = await takePending(env.ACE_MEMORY, confirm);
     if (!pending) return { reply: "There is nothing waiting for a yes.", memory: "on", status: 200 };
-    const executed = await executePlan(env, { steps: pending.steps, needsApproval: false, confirmed: true }, {});
+    const executed = await executePlan(env, { steps: pending.steps, needsApproval: false, confirmed: true }, { allowWrite: true });
     const task = await recordTask(env, message, executed.results);
     return { reply: reportResults(executed.results), memory: "on", task, results: executed.results, status: 200 };
   }
@@ -239,7 +239,7 @@ async function handleHands(env, access, plan, confirm, message) {
       status: 200,
     };
   }
-  const executed = await executePlan(env, plan, {});
+  const executed = await executePlan(env, plan, { allowWrite: access.ok });
   const task = access.ok ? await recordTask(env, message, executed.results) : null;
   const doc = executed.results.map((item) => item.doc).find(Boolean) || null;
   return { reply: reportResults(executed.results), memory: access.ok ? "on" : "off", task, doc, results: executed.results, status: 200 };

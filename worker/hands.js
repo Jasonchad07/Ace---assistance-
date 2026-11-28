@@ -147,6 +147,7 @@ async function executeStep(env, step, deps) {
     return { ok: false, action, error: "A final submit needs an explicit yes, and this one was not run." };
   }
   if (step.type === "document") {
+    if (!deps.allowWrite) return { ok: false, action, error: "Saving a document needs the memory token. I did not save it." };
     if (!env.ACE_MEMORY) return { ok: false, action, error: "The memory store is not attached, so I did not save the document." };
     const doc = await saveDocument(env.ACE_MEMORY, step.title, step.text);
     return { ok: true, action, detail: "Saved \"" + doc.title + "\" as " + doc.id + ".", doc };
@@ -180,33 +181,93 @@ async function openPage(env, step, deps) {
 
 async function searchWeb(query, deps) {
   const action = "Search for " + query;
-  const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
-  try {
-    const response = await (deps.fetch || fetch)(url, {
-      headers: { "User-Agent": "ACE-hands/1.4" },
-      signal: AbortSignal.timeout(8000),
-    });
-    const html = await response.text();
-    if (!response.ok) return { ok: false, action, error: "Search returned HTTP " + response.status + "." };
-    const found = [];
-    const pattern = /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
-    let match;
-    while ((match = pattern.exec(html)) && found.length < 5) {
-      const link = unescapeDuck(match[1]);
-      if (!link || isBlockedUrl(link)) continue;
-      found.push(stripTags(match[2]) + " — " + link);
+  const fetchImpl = deps.fetch || fetch;
+  const attempts = [
+    () => searchDuckHtml(query, fetchImpl),
+    () => searchDuckLite(query, fetchImpl),
+    () => isFactualQuery(query) ? searchWikipedia(query, fetchImpl) : Promise.resolve([]),
+    () => searchMojeek(query, fetchImpl),
+    () => searchBing(query, fetchImpl),
+  ];
+  for (const attempt of attempts) {
+    try {
+      const found = await attempt();
+      if (found && found.length) return { ok: true, action, detail: found.slice(0, 5).join("\n") };
+    } catch (error) {
+      continue;
     }
-    if (!found.length) return { ok: false, action, error: "Search ran but returned no ordinary results. I am not inventing any." };
-    return { ok: true, action, detail: found.join("\n") };
-  } catch (error) {
-    return { ok: false, action, error: "Search failed before any results came back." };
   }
+  return { ok: false, action, error: "Search ran but returned no ordinary results. I am not inventing any." };
+}
+
+function isFactualQuery(query) {
+  return !/\b(buy|price|shop|sale|download|near me|coupon)\b/i.test(query);
+}
+
+async function searchDuckHtml(query, fetchImpl) {
+  const html = await getText(fetchImpl, "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query));
+  return linksFrom(html, /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, unescapeDuck);
+}
+
+async function searchDuckLite(query, fetchImpl) {
+  const html = await getText(fetchImpl, "https://lite.duckduckgo.com/lite/?q=" + encodeURIComponent(query));
+  return linksFrom(html, /<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, unescapeDuck);
+}
+
+async function searchWikipedia(query, fetchImpl) {
+  const url = "https://en.wikipedia.org/w/api.php?action=opensearch&limit=5&namespace=0&format=json&search=" + encodeURIComponent(query);
+  const response = await fetchImpl(url, { headers: { "User-Agent": "ACE-hands/1.4" }, signal: AbortSignal.timeout(8000) });
+  if (!response.ok) return [];
+  const data = await response.json();
+  const titles = Array.isArray(data[1]) ? data[1] : [];
+  const links = Array.isArray(data[3]) ? data[3] : [];
+  const found = [];
+  for (let i = 0; i < titles.length && found.length < 5; i++) {
+    const link = links[i];
+    if (!link || isBlockedUrl(link)) continue;
+    found.push(titles[i] + " — " + link);
+  }
+  return found;
+}
+
+async function searchMojeek(query, fetchImpl) {
+  const html = await getText(fetchImpl, "https://www.mojeek.com/search?q=" + encodeURIComponent(query));
+  return linksFrom(html, /<a[^>]*class="title"[^>]*href="(https?:[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (href) => href);
+}
+
+async function searchBing(query, fetchImpl) {
+  const html = await getText(fetchImpl, "https://www.bing.com/search?q=" + encodeURIComponent(query));
+  return linksFrom(html, /<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, bingTarget);
+}
+
+async function getText(fetchImpl, url) {
+  const response = await fetchImpl(url, {
+    headers: { "User-Agent": "ACE-hands/1.4" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return response.text();
+}
+
+function linksFrom(html, pattern, toUrl) {
+  const found = [];
+  let match;
+  while ((match = pattern.exec(html)) && found.length < 5) {
+    const link = toUrl(match[1]);
+    const title = stripTags(match[2]);
+    if (!link || !title || isBlockedUrl(link)) continue;
+    found.push(title + " — " + link);
+  }
+  return found;
 }
 
 async function driveBrowser(env, step, deps) {
   const action = labelOf(step);
   if (!env.BROWSER && !env.browserRunner) {
     return { ok: false, action, error: "Click and type need the free browser binding, which is not attached. I have not done it." };
+  }
+  if (!deps.allowWrite) {
+    return { ok: false, action, error: "The free browser is counted in memory, which needs the memory token. I did not open a browser." };
   }
   const cap = await reserveBrowserTime(env.ACE_MEMORY);
   if (!cap.ok) return { ok: false, action, error: cap.error };
@@ -281,6 +342,20 @@ function unescapeDuck(href) {
   }
   if (/^https?:\/\//i.test(value)) return value;
   return "";
+}
+
+function bingTarget(href) {
+  const value = decode(href);
+  const match = value.match(/[?&]u=a1([A-Za-z0-9_-]+)/);
+  if (!match) return "";
+  try {
+    const body = match[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = body + "=".repeat((4 - (body.length % 4)) % 4);
+    const text = atob(padded);
+    return /^https?:\/\//i.test(text) ? text : "";
+  } catch (error) {
+    return "";
+  }
 }
 
 async function readDocs(kv) {
