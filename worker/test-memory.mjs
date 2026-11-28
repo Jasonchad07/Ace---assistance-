@@ -143,7 +143,9 @@ try {
   calls.length = 0;
   const plain = await call("POST", "/", env, { body: { message: "What is my name?" } });
   assert(plain.status === 200 && plain.body.memory === "off", "chat without token still works");
-  assert(calls[0].body.systemInstruction.parts[0].text === SYSTEM_PROMPT, "chat without token does not inject memory");
+  const plainPrompt = calls[0].body.systemInstruction.parts[0].text;
+  assert(plainPrompt.startsWith(SYSTEM_PROMPT) && !plainPrompt.includes("Callum Pillay"), "chat without token does not inject memory");
+  assert(calls[0].body.contents.at(-1).parts[0].text === "What is my name?", "chat sends the current turn to Gemini");
 
   const unnamed = selectMemories([
     { id: "1", kind: "name", text: "The user's name is Callum Pillay." },
