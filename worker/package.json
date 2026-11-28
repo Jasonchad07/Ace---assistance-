@@ -1,5 +1,8 @@
 {
   "name": "ace-brain-reference",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@cloudflare/puppeteer": "2.0.1"
+  }
 }
