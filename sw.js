@@ -1,8 +1,10 @@
-const CACHE = "ace-shell-v2";
+const CACHE = "ace-shell-v1.4";
 const SHELL = [
   "./index.html",
   "./manifest.webmanifest",
   "./js/speech.js",
+  "./js/barge.js",
+  "./js/listen.js",
   "./icons/ace-192.png",
   "./icons/ace-512.png",
   "./icons/ace-maskable-512.png",

@@ -13,6 +13,12 @@
 #
 # Optional, still not a secret:
 #   GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash"
+#
+# Browser Rendering binding. Add this ONLY on the Workers Free plan.
+# The Paid plan bills after the included hours, which breaks the R0 rule.
+# ACE also stops itself at 6 minutes a day.
+# [browser]
+# binding = "BROWSER"
 
 name = "ace-brain"
 main = "ace-brain.js"

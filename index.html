@@ -11,9 +11,9 @@
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{filter:brightness(1.5);transform:scale(1.035)}}h1{font-size:25px;margin:0 0 5px;letter-spacing:1px}.hint{color:var(--muted);font-size:13px}.panel{background:linear-gradient(145deg,#102438dd,#081725ee);border:1px solid var(--line);border-radius:18px;padding:15px;margin:14px 0;box-shadow:0 10px 30px #0003}.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.label{font-size:11px;letter-spacing:1.7px;color:#83cce7}.small{font-size:11px;color:var(--muted)}#log{height:180px;overflow:auto;display:flex;flex-direction:column;gap:9px}.msg{padding:10px 12px;border-radius:12px;max-width:90%;font-size:13px;line-height:1.45;white-space:pre-wrap}.ace{align-self:flex-start;background:#102e43;border:1px solid #1c5672}.you{align-self:flex-end;background:#123d58;border:1px solid #26759b}.problem{align-self:flex-start;background:#3a1c24;border:1px solid #8a4450}.controls{display:flex;gap:8px}.controls input{min-width:0;flex:1;background:#06121f;border:1px solid #20445b;border-radius:12px;padding:13px;color:white;font-size:14px;outline:none}.btn{border:1px solid #247da3;background:linear-gradient(135deg,#12628b,#0d3e60);color:white;border-radius:12px;padding:12px 14px;font-weight:650}.mic{width:100%;margin-top:10px;padding:14px;border-radius:14px;font-size:14px;letter-spacing:.5px}.mic.active{background:linear-gradient(135deg,#9b343f,#5d1e2d);border-color:#e66b78}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tile{background:#0a1c2c;border:1px solid #18384e;border-radius:13px;padding:13px;text-align:left;color:var(--white);min-height:75px}.tile b{display:block;font-size:13px;margin-bottom:4px}.tile span{font-size:11px;color:var(--muted)}.tile:active,.btn:active{transform:scale(.98)}.foot{text-align:center;color:#6e8da2;font-size:10px;line-height:1.5;padding:12px}.notice{font-size:11px;color:#9ab6c8;line-height:1.5}.toggle{background:transparent;border:1px solid #25485d;color:#a9d8e9;border-radius:20px;padding:5px 9px;font-size:11px}.voice-row{display:flex;gap:8px;align-items:center;margin-top:10px}.voice-row label{font-size:11px;letter-spacing:1px;color:#83cce7;white-space:nowrap}.voice-row select,.mem-edit,#memoryToken{flex:1;min-width:0;background:#06121f;color:white;border:1px solid #20445b;border-radius:12px;padding:10px;font-size:13px}.memory-add{margin-top:10px}.mem{display:flex;gap:8px;align-items:flex-start;margin-top:8px}.mem p{flex:1;margin:0;font-size:13px;line-height:1.4}.mini{border:1px solid #25485d;background:transparent;color:#a9d8e9;border-radius:10px;padding:6px 8px;font-size:11px}
 </style></head>
 <body><main class="wrap">
-<header class="top"><div><div class="brand">A C E</div><div class="sub">PERSONAL AI SYSTEM · V1.0</div></div><div class="status" id="status">● SYSTEM READY</div></header>
+<header class="top"><div><div class="brand">A C E</div><div class="sub">PERSONAL AI SYSTEM · <span id="buildVersion">V1.4</span></div></div><div class="status" id="status">● SYSTEM READY</div></header>
 <section class="hero"><div class="orb" id="orb"><div class="core"></div></div><h1>At your service.</h1><div class="hint" id="hint">Your assistant is standing by, brother.</div></section>
-<section class="panel"><div class="panelhead"><span class="label">COMMAND CHANNEL</span><button class="toggle" id="voiceToggle">VOICE: ON</button></div><div id="log" aria-live="polite"><div class="msg ace">Good day. ACE systems are online. I'm ready to help you plan, research and build. What shall we work on?</div></div><div class="controls"><input id="entry" placeholder="Give ACE a command…" autocomplete="off"><button class="btn" id="send">SEND</button></div><button class="btn mic" id="mic">🎙 TAP TO SPEAK</button><div class="voice-row"><label for="voicePick">SPOKEN VOICE</label><select id="voicePick" aria-label="Spoken voice"></select></div></section>
+<section class="panel"><div class="panelhead"><span class="label">COMMAND CHANNEL</span><button class="toggle" id="voiceToggle">VOICE: ON</button></div><div id="log" aria-live="polite"><div class="msg ace">Good day. ACE systems are online. I'm ready to help you plan, research and build. What shall we work on?</div></div><div class="controls"><input id="entry" placeholder="Give ACE a command…" autocomplete="off"><button class="btn" id="send">SEND</button></div><button class="btn mic" id="mic">🎙 TAP TO SPEAK</button><button class="btn" id="confirmYes" type="button" hidden>YES, DO THAT STEP</button><div class="voice-row"><label for="voicePick">SPOKEN VOICE</label><select id="voicePick" aria-label="Spoken voice"></select></div></section>
 <section class="panel"><div class="panelhead"><span class="label">QUICK COMMANDS</span><span class="small">TAP TO TEST</span></div><div class="grid">
 <button class="tile" data-cmd="Give me my daily briefing"><b>◈ Daily briefing</b><span>Plan today's priorities</span></button>
 <button class="tile" data-cmd="Find me a business idea"><b>◉ Business ideas</b><span>Explore income opportunities</span></button>
@@ -23,11 +23,13 @@
 <section class="panel" id="memoryPanel"><div class="panelhead"><span class="label">MEMORY</span><span class="small" id="memoryState">TOKEN NEEDED</span></div><p class="notice" id="memoryPrompt">Chat works without memory. Enter the memory token once on this phone to turn long-term memory on. It stays in this browser only.</p><div class="voice-row"><label for="memoryToken">TOKEN</label><input id="memoryToken" type="password" autocomplete="off" placeholder="Memory token" aria-label="Memory token"><button class="btn" id="memorySave" type="button">SAVE</button></div><div id="memoryList"></div><div class="controls memory-add"><input id="memoryEntry" placeholder="Add a memory…" autocomplete="off"><button class="btn" id="memoryAdd" type="button">ADD</button></div></section>
 <section class="panel"><div class="panelhead"><span class="label">SYSTEM MODULES</span><span class="small">PROTOTYPE</span></div><div class="grid"><div class="tile"><b>🧠 AI brain</b><span>Live Gemini connection via Cloudflare</span></div><div class="tile"><b>🎙 Voice interface</b><span>Uses your browser's speech services</span></div><div class="tile"><b>📈 Business desk</b><span>Planning and workflow concepts</span></div><div class="tile"><b>📱 Device control</b><span>Not connected yet</span></div></div></section>
 <div class="panel notice"><b>How this works:</b> Commands go to ACE's brain, a Cloudflare service that calls Google Gemini. Voice recognition and spoken replies still use Samsung Internet or Chrome on this device. ACE does not access your accounts or control other apps. If the brain is busy or cannot answer, the conversation explains why.</div>
-<div class="foot">ACE · BUILT FOR YOUR MISSION<br>Never share passwords, banking PINs or verification codes with an AI assistant.</div>
+<div class="foot">ACE · V1.4 · BUILT FOR YOUR MISSION<br>Never share passwords, banking PINs or verification codes with an AI assistant.</div>
 </main>
-<script type="module" src="js/speech.js"></script>
+<script type="module" src="js/speech.js?v=1.4"></script>
+<script type="module" src="js/listen.js?v=1.4"></script>
 <script>
 
+const ACE_VERSION = "1.4";
 const LIVE_API = "https://ace-brain.jasonchadpillay-07.workers.dev";
 
 // The public site always uses the live Worker. A ?api= override is only
@@ -105,19 +107,53 @@ function speak(text, after) {
   };
 
   u.onend = () => {
+    const ended = window.ACE_LISTEN ? window.ACE_LISTEN.endSpeaking() : { discarded: false };
     orb.classList.remove('speaking');
+    if (ended.discarded) {
+      status.textContent = '● LISTENING';
+      hint.textContent = 'I stopped. I am listening.';
+      return;
+    }
     status.textContent = after ? after.status : '● SYSTEM READY';
     hint.textContent = after ? after.hint : 'Your assistant is standing by.';
   };
 
+  if (window.ACE_LISTEN) {
+    window.ACE_LISTEN.beginSpeaking(() => {
+      speechSynthesis.cancel();
+      captureAfterBarge();
+    });
+  }
+
   speechSynthesis.speak(u);
 }
 
-async function callBrain(q) {
+function captureAfterBarge() {
+  const Heard = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Heard) {
+    add('I stopped speaking. Type the new instruction.', 'ace');
+    return;
+  }
+  const heard = new Heard();
+  heard.lang = 'en-GB';
+  heard.onresult = e => send(e.results[0][0].transcript);
+  heard.onerror = () => add('I stopped speaking, but I did not catch the new words. Tap the microphone.', 'ace');
+  try { heard.start(); } catch (e) { add('I stopped speaking. Tap the microphone for the new instruction.', 'ace'); }
+}
+
+function recentHistory() {
+  return [...log.querySelectorAll('.msg')].slice(-8).map(node => ({
+    role: node.classList.contains('you') ? 'user' : 'model',
+    text: node.textContent
+  })).filter(item => item.text && !item.text.startsWith('Thinking...'));
+}
+
+async function callBrain(q, history, confirm) {
   const response = await fetch(API_URL, {
     method: 'POST',
     headers: brainHeaders(),
-    body: JSON.stringify({ message: q })
+    body: JSON.stringify({ message: q, history: history || [], confirm }),
+    signal: AbortSignal.timeout(25000)
   });
 
   const raw = await response.text();
@@ -165,6 +201,32 @@ function failureText(error, result) {
   return detail || ('ACE\'s brain returned an error (code ' + result.status + '). Please try again.');
 }
 
+function offerConfirm(pending) {
+  const button = $('confirmYes');
+  if (!button) return;
+  if (!pending || !pending.id) {
+    button.hidden = true;
+    return;
+  }
+  button.hidden = false;
+  button.onclick = () => {
+    button.hidden = true;
+    send('yes', pending.id);
+  };
+}
+
+function offerDownload(doc) {
+  if (!doc || !doc.text) return;
+  const link = document.createElement('a');
+  link.textContent = 'Download ' + (doc.title || 'document');
+  link.href = URL.createObjectURL(new Blob([doc.text], { type: 'text/plain' }));
+  link.download = (doc.title || 'ace-note').replace(/[^\w.-]+/g, '-') + '.txt';
+  const row = document.createElement('div');
+  row.className = 'msg ace';
+  row.appendChild(link);
+  log.appendChild(row);
+}
+
 function showProblem(bubble, text) {
   bubble.className = 'msg problem';
   bubble.textContent = text;
@@ -176,10 +238,17 @@ function showProblem(bubble, text) {
   });
 }
 
-async function send(q) {
+function shouldRetry(result) {
+  if (!result || result.ok) return false;
+  if (result.retryable || isBusy(result)) return true;
+  return result.status === 500 || result.status === 502 || result.status === 0;
+}
+
+async function send(q, confirm) {
   q = (q || $('entry').value).trim();
   if (!q) return;
 
+  const history = recentHistory();
   add(q, 'you');
   $('entry').value = '';
 
@@ -190,16 +259,26 @@ async function send(q) {
   $('send').disabled = true;
 
   try {
-    let result = await callBrain(q);
+    let result;
+    try {
+      result = await callBrain(q, history, confirm);
+    } catch (error) {
+      const slow = error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+      result = { ok: false, status: 0, retryable: true, data: { error: slow ? 'ACE\'s brain took too long.' : 'ACE could not finish that request.', details: slow ? 'The try lasted 25 seconds.' : (error.message || 'network error') } };
+    }
 
-    if (!result.ok && isBusy(result)) {
-      waiting.textContent = 'The AI service is busy. Trying once more...';
-      await new Promise(resolve => setTimeout(resolve, 1200));
-      result = await callBrain(q);
+    if (shouldRetry(result)) {
+      waiting.textContent = 'The first try did not finish. Trying once more...';
+      await new Promise(resolve => setTimeout(resolve, 800));
+      try {
+        result = await callBrain(q, history, confirm);
+      } catch (error) {
+        result = { ok: false, status: 0, data: { error: 'ACE\'s brain took too long.', details: 'Both tries failed before a reply arrived.' } };
+      }
     }
 
     if (!result.ok) {
-      showProblem(waiting, failureText(null, result));
+      showProblem(waiting, 'I tried twice. ' + failureText(null, result));
       return;
     }
 
@@ -210,6 +289,8 @@ async function send(q) {
 
     waiting.className = 'msg ace';
     waiting.textContent = result.data.reply;
+    offerDownload(result.data.doc);
+    offerConfirm(result.data.pending);
     speak(result.data.reply);
     if (readMemoryToken()) refreshMemory();
 
@@ -508,8 +589,26 @@ if ($('memoryAdd')) {
 
 refreshMemory();
 
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+async function loadStoredChat() {
+  if (!readMemoryToken()) return;
+  const result = await memoryRequest('GET', '/transcript');
+  if (!result.ok || !Array.isArray(result.data.messages) || !result.data.messages.length) return;
+  log.innerHTML = '';
+  result.data.messages.forEach(item => add(item.text, item.role === 'user' ? 'you' : 'ace'));
 }
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) return;
+    if (sessionStorage.getItem('ace-sw') === ACE_VERSION) return;
+    sessionStorage.setItem('ace-sw', ACE_VERSION);
+    reloading = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js?v=' + ACE_VERSION).then(reg => reg.update()).catch(() => {});
+}
+
+loadStoredChat();
 
 </script></body></html>
