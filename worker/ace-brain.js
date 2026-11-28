@@ -242,7 +242,8 @@ async function handleHands(env, access, plan, confirm, message) {
   const executed = await executePlan(env, plan, { allowWrite: access.ok });
   const task = access.ok ? await recordTask(env, message, executed.results) : null;
   const doc = executed.results.map((item) => item.doc).find(Boolean) || null;
-  return { reply: reportResults(executed.results), memory: access.ok ? "on" : "off", task, doc, results: executed.results, status: 200 };
+  const lockedSave = !access.ok && (plan.steps || []).some((step) => step.type === "document");
+  return { reply: reportResults(executed.results), memory: access.ok ? "on" : "off", task, doc, results: executed.results, status: lockedSave ? 401 : 200 };
 }
 
 async function recordTask(env, message, results) {

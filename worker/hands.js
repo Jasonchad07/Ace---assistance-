@@ -192,7 +192,7 @@ async function searchWeb(query, deps) {
   for (const attempt of attempts) {
     try {
       const found = await attempt();
-      if (found && found.length) return { ok: true, action, detail: found.slice(0, 5).join("\n") };
+      if (found && found.length >= 2) return { ok: true, action, detail: found.slice(0, 5).join("\n") };
     } catch (error) {
       continue;
     }
@@ -224,7 +224,7 @@ async function searchWikipedia(query, fetchImpl) {
   const found = [];
   for (let i = 0; i < titles.length && found.length < 5; i++) {
     const link = links[i];
-    if (!link || isBlockedUrl(link)) continue;
+    if (!link || isBlockedUrl(link) || isSearchEngineUrl(link) || !isRealTitle(titles[i])) continue;
     found.push(titles[i] + " — " + link);
   }
   return found;
@@ -255,7 +255,7 @@ function linksFrom(html, pattern, toUrl) {
   while ((match = pattern.exec(html)) && found.length < 5) {
     const link = toUrl(match[1]);
     const title = stripTags(match[2]);
-    if (!link || !title || isBlockedUrl(link)) continue;
+    if (!link || !isRealTitle(title) || isBlockedUrl(link) || isSearchEngineUrl(link)) continue;
     found.push(title + " — " + link);
   }
   return found;
@@ -332,6 +332,23 @@ function stripTags(html) {
 
 function decode(text) {
   return String(text || "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'");
+}
+
+function isSearchEngineUrl(raw) {
+  let url;
+  try {
+    url = new URL(String(raw || ""));
+  } catch (error) {
+    return true;
+  }
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  return ["duckduckgo.com", "bing.com", "mojeek.com"].some((item) => host === item || host.endsWith("." + item));
+}
+
+function isRealTitle(title) {
+  const text = String(title || "").replace(/\s+/g, " ").trim();
+  if (text.length < 3) return false;
+  return !/^(here|link|click|click here|more|result|results|search)$/i.test(text);
 }
 
 function unescapeDuck(href) {
